@@ -102,7 +102,7 @@ void AmsTab::CreateStagedFrames(const std::string& text, const std::string& url,
         new WorkerPage(stagedFrame, "menus/common/downloading"_i18n, [&, url]() { util::downloadArchive(url, this->type); }));
     stagedFrame->addStage(
         new WorkerPage(stagedFrame, "menus/common/extracting"_i18n, [&]() { util::extractArchive(this->type); }));
-    if (hekate) {
+    if (hekate && !hekate_url.empty()) {
         stagedFrame->addStage(
             new DialoguePage_ams(stagedFrame, text_hekate, erista));
         stagedFrame->addStage(

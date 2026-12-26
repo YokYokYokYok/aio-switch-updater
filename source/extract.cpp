@@ -112,7 +112,7 @@ namespace extract {
                 unzCloseCurrentFile(zfile);
                 break;
             }
-                        if (appPath != filename && filename != "/switch/daybreak.nro" && filename != "/switch/haze.nro" && filename != "/switch/reboot_payload.nro") {
+                        if (appPath != filename && filename != "/switch/daybreak.nro" && filename != "/switch/haze.nro" && filename != "/switch/reboot_to_payload.nro") {
                 if ((preserveInis == true && filename.substr(filename.length() - 4) == ".ini") || std::find_if(ignoreList.begin(), ignoreList.end(), [&filename](std::string ignored) {
                                                                                                                     u8 res = filename.find(ignored);
                                                                                                                     return (res == 0 || res == 1); }) != ignoreList.end()) {

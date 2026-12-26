@@ -34,12 +34,6 @@ ListDownloadTab::ListDownloadTab(const contentType type, const nlohmann::ordered
         this->createCheatSlipItem();
     }
 
-    if (this->type == contentType::bootloaders) {
-        this->setDescription(contentType::hekate_ipl);
-        this->createList(contentType::hekate_ipl);
-        this->setDescription(contentType::payloads);
-        this->createList(contentType::payloads);
-    }
 }
 
 void ListDownloadTab::createList()
@@ -54,8 +48,46 @@ void ListDownloadTab::createList(contentType type)
         links.push_back(std::make_pair(fmt::format("menus/main/get_cheats"_i18n, this->newCheatsVer), CurrentCfw::running_cfw == CFW::sxos ? CHEATS_URL_TITLES : CHEATS_URL_CONTENTS));
         links.push_back(std::make_pair("menus/main/get_cheats_gfx"_i18n, CurrentCfw::running_cfw == CFW::sxos ? GFX_CHEATS_URL_TITLES : GFX_CHEATS_URL_CONTENTS));
     }
+    else if (type == contentType::ams_cfw || type == contentType::bootloaders || type == contentType::fw) {
+        std::string apiUrl = (type == contentType::ams_cfw) ? AMS_URL : (type == contentType::bootloaders) ? CFW_URL : FIRMWARE_URL;
+        nlohmann::ordered_json releases;
+        download::getRequest(apiUrl, releases, {"User-Agent: aio-switch-updater"});
+        if (releases.is_array()) {
+            for (const auto& rel : releases) {
+                if (rel.value("prerelease", false) || !rel.contains("assets") || !rel["assets"].is_array())
+                    continue;
+                std::string pub = rel.value("published_at", "");
+                std::string dateStr = (pub.size() >= 10) ? fmt::format(" ({}/{}/{})", pub.substr(8, 2), pub.substr(5, 2), pub.substr(0, 4)) : "";
+                for (const auto& asset : rel["assets"]) {
+                    std::string name = asset.value("name", "");
+                    std::string dlUrl = asset.value("browser_download_url", "");
+                    if (name.size() <= 4 || name.substr(name.size() - 4) != ".zip" || dlUrl.empty())
+                        continue;
+                    if (type == contentType::ams_cfw && name.find("atmosphere-") == 0) {
+                        size_t pos = name.find("-master");
+                        std::string cleanName = (pos != std::string::npos) ? name.substr(0, pos) : name.substr(0, name.size() - 4);
+                        links.push_back(std::make_pair(cleanName + dateStr, dlUrl));
+                        break;
+                    }
+                    else if (type == contentType::bootloaders && name.find("hekate_ctcaer_") == 0) {
+                        size_t pos = name.find("_Nyx");
+                        std::string cleanName = (pos != std::string::npos) ? name.substr(0, pos) : name.substr(0, name.size() - 4);
+                        links.push_back(std::make_pair(cleanName + dateStr, dlUrl));
+                        break;
+                    }
+                    else if (type == contentType::fw && name.find("FW-") == 0) {
+                        std::string ver = name.substr(3, name.size() - 7);
+                        links.push_back(std::make_pair("Firmware " + ver + dateStr, dlUrl));
+                        break;
+                    }
+                }
+            }
+        }
+    }
     else
         links = download::getLinksFromJson(util::getValueFromKey(this->nxlinks, contentTypeNames[(int)type].data()));
+
+
 
     if (links.size()) {
         for (const auto& link : links) {

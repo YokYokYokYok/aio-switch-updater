@@ -51,11 +51,11 @@ int main(int argc, char* argv[])
     CurrentCfw::running_cfw = CurrentCfw::getCFW();
 
     fs::createTree(CONFIG_PATH);
-        for (const auto& zip : {AMS_FILENAME, BOOTLOADER_FILENAME, FIRMWARE_FILENAME, APP_FILENAME, CHEATS_FILENAME, CUSTOM_FILENAME}) {
+
+    for (const auto& zip : {AMS_FILENAME, BOOTLOADER_FILENAME, FIRMWARE_FILENAME, APP_FILENAME, CHEATS_FILENAME, CUSTOM_FILENAME}) {
         if (std::filesystem::exists(zip))
             std::filesystem::remove(zip);
     }
-
 
     brls::Logger::setLogLevel(brls::LogLevel::DEBUG);
     brls::Logger::debug("Start");

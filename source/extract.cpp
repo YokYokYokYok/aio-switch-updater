@@ -112,7 +112,7 @@ namespace extract {
                 unzCloseCurrentFile(zfile);
                 break;
             }
-            if (appPath != filename) {
+                        if (appPath != filename && filename != "/switch/daybreak.nro" && filename != "/switch/haze.nro" && filename != "/switch/reboot_payload.nro") {
                 if ((preserveInis == true && filename.substr(filename.length() - 4) == ".ini") || std::find_if(ignoreList.begin(), ignoreList.end(), [&filename](std::string ignored) {
                                                                                                                     u8 res = filename.find(ignored);
                                                                                                                     return (res == 0 || res == 1); }) != ignoreList.end()) {
@@ -126,11 +126,14 @@ namespace extract {
                     }
                     else {
                         extractEntry(filename, zfile);
+                                                extractEntry(filename, zfile);
                         if (filename.substr(0, 14) == "/hekate_ctcaer") {
                             fs::copyFile(filename, UPDATE_BIN_PATH);
                             if (CurrentCfw::running_cfw == CFW::ams && util::showDialogBoxBlocking(fmt::format("menus/utils/set_hekate_reboot_payload"_i18n, UPDATE_BIN_PATH, REBOOT_PAYLOAD_PATH), "menus/common/yes"_i18n, "menus/common/no"_i18n) == 0) {
                                 fs::copyFile(UPDATE_BIN_PATH, REBOOT_PAYLOAD_PATH);
                             }
+                            fs::copyFile(filename, MARIKO_PAYLOAD_PATH);
+                            std::filesystem::remove(filename);
                         }
                     }
                 }

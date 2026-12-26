@@ -27,11 +27,48 @@ void AmsTab::RegisterListItemAction(brls::ListItem* listItem) {}
 bool AmsTab::CreateDownloadItems(const nlohmann::ordered_json& cfw_links, bool hekate, bool ams)
 {
     std::vector<std::pair<std::string, std::string>> links;
-    links = download::getLinksFromJson(cfw_links);
-    if (links.size() && !this->hekate.empty()) {  // non-empty this->hekate indicates internet connection
-        auto hekate_link = download::getLinksFromJson(this->hekate);
-        std::string hekate_url = hekate_link[0].second;
-        std::string text_hekate = "menus/common/download"_i18n + hekate_link[0].first;
+    if (cfw_links.is_string() && cfw_links.get<std::string>() == "GITHUB_AMS") {
+        nlohmann::ordered_json releases;
+        download::getRequest(AMS_URL, releases, {"User-Agent: aio-switch-updater"});
+        if (releases.is_array()) {
+            for (const auto& rel : releases) {
+                if (rel.value("prerelease", false) || !rel.contains("assets") || !rel["assets"].is_array())
+                    continue;
+                std::string pub = rel.value("published_at", "");
+                std::string dateStr = (pub.size() >= 10) ? fmt::format(" ({}/{}/{})", pub.substr(8, 2), pub.substr(5, 2), pub.substr(0, 4)) : "";
+                for (const auto& asset : rel["assets"]) {
+                    std::string name = asset.value("name", "");
+                    std::string dlUrl = asset.value("browser_download_url", "");
+                    if (name.size() > 4 && name.substr(name.size() - 4) == ".zip" && name.find("atmosphere-") == 0 && !dlUrl.empty()) {
+                        size_t pos = name.find("-master");
+                        std::string cleanName = (pos != std::string::npos) ? name.substr(0, pos) : name.substr(0, name.size() - 4);
+                        links.push_back(std::make_pair(cleanName + dateStr, dlUrl));
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    else {
+        links = download::getLinksFromJson(cfw_links);
+    }
+
+    std::string hekate_url = "";
+    std::string text_hekate = "";
+    nlohmann::ordered_json hk_releases;
+    download::getRequest(HEKATE_URL, hk_releases, {"User-Agent: aio-switch-updater"});
+    if (hk_releases.is_array() && !hk_releases.empty() && hk_releases[0].contains("assets")) {
+        for (const auto& asset : hk_releases[0]["assets"]) {
+            std::string name = asset.value("name", "");
+            if (name.size() > 4 && name.substr(name.size() - 4) == ".zip" && name.find("hekate_ctcaer_") == 0) {
+                hekate_url = asset.value("browser_download_url", "");
+                text_hekate = "menus/common/download"_i18n + name;
+                break;
+            }
+        }
+    }
+
+    if (links.size()) {
 
         for (const auto& link : links) {
             bool pack = link.first.contains("[PACK]");
@@ -102,24 +139,8 @@ bool AmsTab_Regular::CreateDownloadItems(const nlohmann::ordered_json& cfw_links
 void AmsTab_Regular::CreateLists()
 {
     this->type = contentType::ams_cfw;
-    auto cfws = util::getValueFromKey(this->nxlinks, "cfws");
-
     this->addView(new brls::Label(brls::LabelStyle::DESCRIPTION, "menus/main/ams_text"_i18n + (CurrentCfw::running_cfw == CFW::ams ? "\n" + "menus/ams_update/current_ams"_i18n + CurrentCfw::getAmsInfo() : "") + (erista ? "\n" + "menus/ams_update/erista_rev"_i18n : "\n" + "menus/ams_update/mariko_rev"_i18n), true));
-    CreateDownloadItems(util::getValueFromKey(cfws, "Atmosphere"));
-
-    this->addView(new brls::Label(
-        brls::LabelStyle::DESCRIPTION,
-        "menus/ams_update/deepsea_label"_i18n,
-        true));
-    listItem = new brls::ListItem("menus/ams_update/get_custom_deepsea"_i18n);
-    listItem->setHeight(LISTITEM_HEIGHT);
-    listItem->getClickEvent()->subscribe([this](brls::View* view) {
-        nlohmann::ordered_json modules;
-        download::getRequest(DEEPSEA_META_JSON, modules);
-        this->ShowCustomDeepseaBuilder(modules);
-    });
-    this->addView(listItem);
-    CreateDownloadItems(util::getValueFromKey(cfws, "DeepSea"), false);
+    CreateDownloadItems("GITHUB_AMS");
 }
 
 std::string AmsTab_Regular::GetRepoName(const std::string& repo)
